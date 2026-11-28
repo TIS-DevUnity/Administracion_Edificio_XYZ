@@ -186,8 +186,8 @@ export default function ComunicadosPage() {
       <Dialog open={borradorEliminar !== null} onOpenChange={(abierto) => { if (!abierto && !eliminando) setBorradorEliminar(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Eliminar borrador</DialogTitle>
-            <DialogDescription className="min-w-0 [overflow-wrap:anywhere]">¿Deseas eliminar el comunicado «{borradorEliminar?.titulo}»? Esta acción no se puede deshacer.</DialogDescription>
+            <DialogTitle className="font-title text-[18px] font-bold leading-[1.2] tracking-[-0.015em] text-foreground">Eliminar borrador</DialogTitle>
+            <DialogDescription className="min-w-0 text-[13px] leading-[1.45] text-muted-foreground [overflow-wrap:anywhere]">¿Deseas eliminar el comunicado «{borradorEliminar?.titulo}»? Esta acción no se puede deshacer.</DialogDescription>
           </DialogHeader>
           {errorEliminar && <p role="alert" className="text-[13px] text-destructive">{errorEliminar}</p>}
           <DialogFooter>
