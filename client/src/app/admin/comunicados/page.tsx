@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, FilePenLine, Megaphone, Plus, RefreshCcw, Send, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -136,16 +135,14 @@ export default function ComunicadosPage() {
   const enviados = comunicadosVisibles.filter((comunicado) => comunicado.estado === "ENVIADO").length;
   const fallidos = comunicadosVisibles.filter((comunicado) => comunicado.estado === "FALLIDO").length;
 
-  if (!puedeVer) return <main className="mx-auto w-full max-w-3xl p-6"><div role="alert" className="rounded-lg border p-4 text-sm text-muted-foreground">No tienes permisos para consultar el historial de comunicados.</div></main>;
+  if (!puedeVer) return <div className="px-4 py-6 sm:px-6"><div role="alert" className="rounded-lg border border-border p-4 text-[13px] text-muted-foreground">No tienes permisos para consultar el historial de comunicados.</div></div>;
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2"><Megaphone className="size-6 text-primary" /><h1 className="text-2xl font-bold tracking-tight">Comunicados</h1><Badge variant="outline">HU10</Badge></div>
-          <p className="text-sm text-muted-foreground">Redacta avisos y consulta el historial de comunicaciones del edificio.</p>
-        </div>
-        {puedeGestionar && <Button onClick={abrirNuevo}><Plus /> Nuevo comunicado</Button>}
+    // El título "Comunicados" ya lo pone el layout (único H1 de la pantalla).
+    <div className="space-y-6 px-4 py-6 sm:px-6">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+        <p className="max-w-2xl text-[13px] leading-[1.45] text-muted-foreground">Redacta avisos y consulta el historial de comunicaciones del edificio.</p>
+        {puedeGestionar && <Button className="w-full md:w-auto" onClick={abrirNuevo}><Plus /> Nuevo comunicado</Button>}
       </div>
 
       <div className={`grid gap-3 sm:grid-cols-2 ${puedeGestionar ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
@@ -155,27 +152,30 @@ export default function ComunicadosPage() {
           { titulo: "Enviados", numero: enviados, icono: Send },
           { titulo: "Fallidos", numero: fallidos, icono: AlertTriangle },
         ].map(({ titulo, numero, icono: Icono }) => (
-          <Card key={titulo}>
-            <CardContent className="flex items-center justify-between py-4">
-              <div><p className="text-xs text-muted-foreground">{titulo}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{numero}</p></div>
+          <Card key={titulo} className="shadow-sm">
+            <CardContent className="flex items-center justify-between p-5">
+              <div>
+                <p className="font-caption text-[11px] font-medium uppercase leading-[1.3] tracking-[0.01em] text-muted-foreground">{titulo}</p>
+                <p className="font-title mt-2 text-[24px] font-bold leading-[1.2] tracking-[-0.015em] tabular-nums text-foreground">{numero}</p>
+              </div>
               <Icono className="size-5 text-muted-foreground" />
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {notificacion && <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"><span>{notificacion}</span><button type="button" aria-label="Cerrar aviso" onClick={() => setNotificacion("")} className="shrink-0 font-semibold">Cerrar</button></div>}
-      {!puedeGestionar && <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">Tu perfil tiene acceso de solo lectura al historial de comunicados emitidos.</p>}
-      {puedeGestionar && <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">Puedes redactar comunicados, seleccionar destinatarios, revisar la vista previa y confirmar el envío por los canales elegidos.</p>}
+      {notificacion && <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-success/20 bg-success-subtle px-3 py-2 text-[13px] text-success"><span>{notificacion}</span><button type="button" aria-label="Cerrar aviso" onClick={() => setNotificacion("")} className="shrink-0 font-medium">Cerrar</button></div>}
+      {!puedeGestionar && <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Tu perfil tiene acceso de solo lectura al historial de comunicados emitidos.</p>}
+      {puedeGestionar && <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Puedes redactar comunicados, seleccionar destinatarios, revisar la vista previa y confirmar el envío por los canales elegidos.</p>}
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
-          <CardTitle className="text-lg">Historial de comunicados</CardTitle>
+      <Card className="shadow-sm">
+        <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border pb-4">
+          <CardTitle className="font-subtitle text-[14px] font-semibold leading-[1.3] tracking-[-0.005em] text-foreground">Historial de comunicados</CardTitle>
           <Button type="button" variant="outline" size="sm" onClick={() => void cargar()} disabled={cargando}><RefreshCcw className={cargando ? "animate-spin" : ""} /> Actualizar</Button>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {errorCarga && <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>{errorCarga}</span><Button variant="outline" size="sm" className="self-start" onClick={() => void cargar()}>Reintentar</Button></div>}
-          {cargando ? <div className="py-16 text-center text-sm text-muted-foreground">Cargando historial de comunicados...</div> : !errorCarga && (
+        <CardContent className="space-y-4 pt-4">
+          {errorCarga && <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/20 bg-danger-subtle px-3 py-2 text-[13px] text-destructive"><span>{errorCarga}</span><Button variant="outline" size="sm" className="self-start" onClick={() => void cargar()}>Reintentar</Button></div>}
+          {cargando ? <div className="py-16 text-center text-[13px] text-muted-foreground">Cargando historial de comunicados...</div> : !errorCarga && (
             <HistorialComunicados comunicados={comunicadosVisibles} puedeGestionar={puedeGestionar} onVer={(id) => void abrirDetalle(id)} onEditar={abrirEdicion} onEliminar={pedirEliminacion} />
           )}
         </CardContent>
@@ -189,13 +189,13 @@ export default function ComunicadosPage() {
             <DialogTitle>Eliminar borrador</DialogTitle>
             <DialogDescription className="min-w-0 [overflow-wrap:anywhere]">¿Deseas eliminar el comunicado «{borradorEliminar?.titulo}»? Esta acción no se puede deshacer.</DialogDescription>
           </DialogHeader>
-          {errorEliminar && <p role="alert" className="text-sm text-destructive">{errorEliminar}</p>}
+          {errorEliminar && <p role="alert" className="text-[13px] text-destructive">{errorEliminar}</p>}
           <DialogFooter>
             <Button variant="outline" disabled={eliminando} onClick={() => setBorradorEliminar(null)}>Cancelar</Button>
             <Button variant="destructive" cargando={eliminando} onClick={() => void confirmarEliminacion()}><Trash2 /> Eliminar borrador</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }
