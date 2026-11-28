@@ -67,6 +67,18 @@ function descargarResumen(reporte: Reporte) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Estilos del sistema (client/CLAUDE.md): mismas clases que el resto de las pantallas.
+const CLASE_LABEL = "font-caption text-[11px] font-medium uppercase leading-[1.3] tracking-[0.01em] text-muted-foreground";
+const CLASE_AYUDA = "font-caption text-[12px] leading-[1.3] tracking-[0.01em] text-muted-foreground";
+const CLASE_HEADER = "font-caption text-[11px] font-medium uppercase tracking-[0.01em] text-muted-foreground";
+const CLASE_TITULO_SECCION = "font-subtitle text-[14px] font-semibold leading-[1.3] tracking-[-0.005em] text-foreground";
+const CLASE_ERROR = "rounded-lg border border-destructive/20 bg-danger-subtle px-3 py-2 text-[13px] text-destructive";
+const ESTADO_MOVIMIENTO: Record<string, string> = {
+  CONCILIADO: "bg-success-subtle text-success",
+  CON_DIFERENCIA: "bg-danger-subtle text-destructive",
+  PENDIENTE: "bg-accent-secondary/15 text-accent-secondary",
+};
+
 function VistaConciliacion() {
   const { usuario } = useSesionActual();
   const administrador = usuario ? normalizarRol(usuario.rol) === "ADMINISTRADOR" : false;
@@ -138,11 +150,12 @@ function VistaConciliacion() {
   ];
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 p-4 pb-12 sm:p-6">
+    // El H1 de la pantalla lo pone el layout ("Finanzas"); aquí va el subtítulo de la vista.
+    <div className="space-y-5 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Conciliación de caja y bancos</h1>
-          <p className="text-sm text-muted-foreground">Consulta, verifica y concilia movimientos del edificio.</p>
+          <h2 className="font-title text-[20px] font-bold leading-[1.2] tracking-[-0.015em] text-foreground">Conciliación de caja y bancos</h2>
+          <p className="mt-1 text-[13px] leading-[1.45] text-muted-foreground">Consulta, verifica y concilia movimientos del edificio.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline"><Link href="/admin/finanzas/flujo-caja">Flujo de caja</Link></Button>
@@ -150,30 +163,30 @@ function VistaConciliacion() {
         </div>
       </header>
 
-      <Card>
+      <Card className="shadow-sm">
         <CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Filtros de movimientos">
-          <label className="space-y-1 text-xs">Período
-            <Input type="month" value={periodo} onChange={(e) => filtro(() => setPeriodo(e.target.value))} />
-          </label>
-          <div className="space-y-1"><label className="text-xs" htmlFor="filtro-cuenta">Cuenta o caja</label>
+          <div className="flex flex-col gap-1"><label className={CLASE_LABEL} htmlFor="filtro-periodo">Período</label>
+            <Input id="filtro-periodo" type="month" className="h-9" value={periodo} onChange={(e) => filtro(() => setPeriodo(e.target.value))} />
+          </div>
+          <div className="flex flex-col gap-1"><label className={CLASE_LABEL} htmlFor="filtro-cuenta">Cuenta o caja</label>
             <Select value={cuentaId || "todas"} onValueChange={(valor) => filtro(() => setCuentaId(valor === "todas" ? "" : valor))}>
               <SelectTrigger id="filtro-cuenta" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todas">Todas</SelectItem>{(cuentas.data ?? []).map(c => <SelectItem key={c.id} value={c.id}>{c.nombre}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="space-y-1"><label className="text-xs" htmlFor="filtro-tipo">Tipo</label>
+          <div className="flex flex-col gap-1"><label className={CLASE_LABEL} htmlFor="filtro-tipo">Tipo</label>
             <Select value={tipo || "todos"} onValueChange={(valor) => filtro(() => setTipo(valor === "todos" ? "" : valor))}>
               <SelectTrigger id="filtro-tipo" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="INGRESO">Ingresos</SelectItem><SelectItem value="EGRESO">Egresos</SelectItem></SelectContent>
             </Select>
           </div>
-          <div className="space-y-1"><label className="text-xs" htmlFor="filtro-estado">Estado</label>
+          <div className="flex flex-col gap-1"><label className={CLASE_LABEL} htmlFor="filtro-estado">Estado</label>
             <Select value={estado || "todos"} onValueChange={(valor) => filtro(() => setEstado(valor === "todos" ? "" : valor))}>
               <SelectTrigger id="filtro-estado" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="PENDIENTE">Pendientes</SelectItem><SelectItem value="CON_DIFERENCIA">Con diferencia</SelectItem><SelectItem value="CONCILIADO">Conciliados</SelectItem></SelectContent>
             </Select>
           </div>
-          <div className="space-y-1"><label className="text-xs" htmlFor="filtro-medio">Medio</label>
+          <div className="flex flex-col gap-1"><label className={CLASE_LABEL} htmlFor="filtro-medio">Medio</label>
             <Select value={medio || "todos"} onValueChange={(valor) => filtro(() => setMedio(valor === "todos" ? "" : valor))}>
               <SelectTrigger id="filtro-medio" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="todos">Todos</SelectItem><SelectItem value="EFECTIVO">Efectivo</SelectItem><SelectItem value="TRANSFERENCIA">Banco / transferencia</SelectItem></SelectContent>
@@ -182,52 +195,52 @@ function VistaConciliacion() {
         </CardContent>
       </Card>
 
-      {cuentas.isError && <p role="alert" className="text-sm text-destructive">No fue posible cargar las cuentas: {mensajeError(cuentas.error)}</p>}
+      {cuentas.isError && <p role="alert" className={CLASE_ERROR}>No fue posible cargar las cuentas: {mensajeError(cuentas.error)}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">El resumen incluye el mes completo seleccionado y la cuenta elegida; no depende de la página del listado.</p>
+        <p className={CLASE_AYUDA}>El resumen incluye el mes completo seleccionado y la cuenta elegida; no depende de la página del listado.</p>
         <Button onClick={() => void generarResumen()} disabled={generando || !periodo || consulta.isLoading}>
           <FileBarChart2 className="mr-2 size-4" />{generando ? "Generando resumen..." : "Generar resumen"}
         </Button>
       </div>
-      {errorReporte && <p role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{errorReporte}</p>}
+      {errorReporte && <p role="alert" className={CLASE_ERROR}>{errorReporte}</p>}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Indicadores de movimientos">
         {metricas.map(({ titulo, valor, esDinero }) => (
-          <Card key={titulo}><CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">{titulo}</p>
-            <p className="mt-2 text-xl font-semibold">{r ? (esDinero ? dinero(valor as string) : String(valor)) : "—"}</p>
+          <Card key={titulo} className="shadow-sm"><CardContent className="p-5">
+            <p className={CLASE_LABEL}>{titulo}</p>
+            <p className="font-title mt-2 text-[20px] font-bold leading-[1.2] tracking-[-0.015em] tabular-nums text-foreground">{r ? (esDinero ? dinero(valor as string) : String(valor)) : "—"}</p>
           </CardContent></Card>
         ))}
       </section>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3 border-b">
-          <CardTitle>Movimientos del período</CardTitle>
+      <Card className="shadow-sm">
+        <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border pb-4">
+          <CardTitle className={CLASE_TITULO_SECCION}>Movimientos del período</CardTitle>
           <Button variant="outline" size="sm" disabled={consulta.isFetching} onClick={() => void consulta.refetch()}>Actualizar</Button>
         </CardHeader>
         <CardContent className="p-0">
           {consulta.isLoading ? (
-            <p className="p-5 text-sm">Cargando movimientos...</p>
+            <p className="p-5 text-[13px] text-muted-foreground">Cargando movimientos...</p>
           ) : consulta.isError ? (
-            <p role="alert" className="p-5 text-sm text-destructive">{mensajeError(consulta.error)}</p>
+            <p role="alert" className="p-5 text-[13px] text-destructive">{mensajeError(consulta.error)}</p>
           ) : !r?.movimientos.length ? (
-            <p className="p-5 text-sm text-muted-foreground">No hay movimientos registrados para los filtros seleccionados.</p>
+            <p className="p-5 text-center text-[13px] text-muted-foreground">No hay movimientos registrados para los filtros seleccionados.</p>
           ) : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[840px] text-left text-sm">
-              <thead className="bg-muted/50 text-xs"><tr>{["Fecha", "Concepto", "Medio y cuenta", "Tipo", "Importe", "Estado", "Acción"].map(h => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead>
-              <tbody>{r.movimientos.map(m => <tr key={m.id} className="border-t">
-                <td className="whitespace-nowrap px-3 py-3">{fechaLegible(m.fecha)}</td>
-                <td className="max-w-56 px-3 py-3"><p className="font-medium">{m.concepto}</p><p className="text-xs text-muted-foreground">{m.referencia ?? m.origen}</p></td>
-                <td className="px-3 py-3">{m.cuenta.nombre}<p className="text-xs text-muted-foreground">{m.medio === "EFECTIVO" ? "Efectivo" : "Banco / transferencia"}</p></td>
+            <div className="overflow-x-auto"><table className="w-full min-w-[840px] text-left text-[13px] text-foreground">
+              <thead className="bg-muted/50"><tr>{["Fecha", "Concepto", "Medio y cuenta", "Tipo", "Importe", "Estado", "Acción"].map(h => <th key={h} className={`${CLASE_HEADER} px-3 py-3`}>{h}</th>)}</tr></thead>
+              <tbody>{r.movimientos.map(m => <tr key={m.id} className="border-t border-border">
+                <td className="whitespace-nowrap px-3 py-3 tabular-nums">{fechaLegible(m.fecha)}</td>
+                <td className="max-w-56 px-3 py-3"><p className="font-medium">{m.concepto}</p><p className="font-caption text-[12px] text-muted-foreground">{m.referencia ?? m.origen}</p></td>
+                <td className="px-3 py-3">{m.cuenta.nombre}<p className="font-caption text-[12px] text-muted-foreground">{m.medio === "EFECTIVO" ? "Efectivo" : "Banco / transferencia"}</p></td>
                 <td className="px-3 py-3">{m.tipo === "INGRESO" ? "Ingreso" : "Egreso"}</td>
-                <td className={`whitespace-nowrap px-3 py-3 font-medium ${m.tipo === "INGRESO" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`}>{m.tipo === "INGRESO" ? "+" : "−"} {dinero(m.monto)}</td>
-                <td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-xs ${m.estado === "CONCILIADO" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : m.estado === "CON_DIFERENCIA" ? "bg-rose-500/10 text-rose-700 dark:text-rose-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{m.estadoEtiqueta ?? m.estado}</span></td>
+                <td className={`whitespace-nowrap px-3 py-3 font-medium tabular-nums ${m.tipo === "INGRESO" ? "text-success" : "text-destructive"}`}>{m.tipo === "INGRESO" ? "+" : "−"} {dinero(m.monto)}</td>
+                <td className="px-3 py-3"><span className={`font-caption rounded-full px-2 py-0.5 text-[11px] font-medium ${ESTADO_MOVIMIENTO[m.estado] ?? ESTADO_MOVIMIENTO.PENDIENTE}`}>{m.estadoEtiqueta ?? m.estado}</span></td>
                 <td className="px-3 py-3"><Button size="sm" variant="outline" onClick={() => setSeleccion(m)}>{administrador && m.estado !== "CONCILIADO" && !m.bloqueado ? "Revisar" : "Ver detalle"}</Button></td>
               </tr>)}</tbody>
             </table></div>
           )}
-          {r && r.paginacion.total > 0 && <div className="flex items-center justify-between gap-2 border-t p-3 text-sm">
+          {r && r.paginacion.total > 0 && <div className="flex items-center justify-between gap-2 border-t border-border p-3 text-[13px] text-muted-foreground">
             <span>{r.paginacion.total} movimientos · página {r.paginacion.pagina} de {Math.max(1, r.paginacion.totalPaginas)}</span>
             <div className="flex gap-2"><Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(p => p - 1)}>Anterior</Button><Button variant="outline" size="sm" disabled={pagina >= r.paginacion.totalPaginas} onClick={() => setPagina(p => p + 1)}>Siguiente</Button></div>
           </div>}
@@ -239,8 +252,8 @@ function VistaConciliacion() {
       <Dialog open={Boolean(reporte)} onOpenChange={(abierta) => { if (!abierta) setReporte(null); }}>
         <DialogContent className="max-h-[90vh] max-w-[calc(100%-1rem)] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Resumen del período {reporte?.periodo}</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="font-title text-[18px] font-bold leading-[1.2] tracking-[-0.015em] text-foreground">Resumen del período {reporte?.periodo}</DialogTitle>
+            <DialogDescription className="text-[13px] leading-[1.45] text-muted-foreground">
               {reporte?.cuentaId ? reporte.saldos.cuentas[0]?.cuenta.nombre ?? "Cuenta seleccionada" : "Todas las cuentas y cajas"} 
             </DialogDescription>
           </DialogHeader>
@@ -253,36 +266,36 @@ function VistaConciliacion() {
                 ["Conciliados", reporte.resumen.conciliados.cantidad],
                 ["Pendientes", reporte.resumen.pendientes.cantidad],
                 ["Con diferencia", reporte.resumen.conDiferencia.cantidad],
-              ].map(([titulo, valor]) => <Card key={String(titulo)}><CardContent className="p-3"><p className="text-xs text-muted-foreground">{titulo}</p><p className="mt-2 text-lg font-semibold">{valor}</p></CardContent></Card>)}
+              ].map(([titulo, valor]) => <Card key={String(titulo)} className="shadow-sm"><CardContent className="p-3"><p className={CLASE_LABEL}>{titulo}</p><p className="font-title mt-2 text-[18px] font-bold leading-[1.2] tracking-[-0.015em] tabular-nums text-foreground">{valor}</p></CardContent></Card>)}
             </div>
             <section className="space-y-2">
-              <h3 className="text-sm font-semibold">Saldos por cuenta</h3>
-              {reporte.saldos.cuentas.length === 0 ? <p className="text-sm text-muted-foreground">Sin cuentas para este período.</p> : (
-                <div className="overflow-x-auto"><table className="w-full min-w-[550px] text-left text-xs">
-                  <thead><tr className="border-b">{["Cuenta", "Registrado", "Conciliado", "Real", "Diferencia"].map(h => <th key={h} className="p-2">{h}</th>)}</tr></thead>
-                  <tbody>{reporte.saldos.cuentas.map(fila => <tr key={fila.cuenta.id} className="border-b">
+              <h3 className={CLASE_TITULO_SECCION}>Saldos por cuenta</h3>
+              {reporte.saldos.cuentas.length === 0 ? <p className="text-[13px] text-muted-foreground">Sin cuentas para este período.</p> : (
+                <div className="overflow-x-auto"><table className="w-full min-w-[550px] text-left text-[13px] text-foreground">
+                  <thead><tr className="border-b border-border">{["Cuenta", "Registrado", "Conciliado", "Real", "Diferencia"].map(h => <th key={h} className={`${CLASE_HEADER} p-2`}>{h}</th>)}</tr></thead>
+                  <tbody>{reporte.saldos.cuentas.map(fila => <tr key={fila.cuenta.id} className="border-b border-border">
                     <td className="p-2 font-medium">{fila.cuenta.nombre}</td>
-                    <td className="p-2">{dinero(fila.saldoRegistrado)}</td>
-                    <td className="p-2">{dinero(fila.saldoConciliado)}</td>
-                    <td className="p-2">{dinero(fila.saldoReal)}</td>
-                    <td className="p-2">{dinero(fila.diferencia)}</td>
+                    <td className="p-2 tabular-nums">{dinero(fila.saldoRegistrado)}</td>
+                    <td className="p-2 tabular-nums">{dinero(fila.saldoConciliado)}</td>
+                    <td className="p-2 tabular-nums">{dinero(fila.saldoReal)}</td>
+                    <td className="p-2 tabular-nums">{dinero(fila.diferencia)}</td>
                   </tr>)}</tbody>
                 </table></div>
               )}
-              <p className="text-xs text-muted-foreground">{reporte.resumen.periodoCerrado ? "Período cerrado" : "Período abierto"}. Los valores no registrados se indican como tales; no se sustituyen por cifras ficticias.</p>
+              <p className={CLASE_AYUDA}>{reporte.resumen.periodoCerrado ? "Período cerrado" : "Período abierto"}. Los valores no registrados se indican como tales; no se sustituyen por cifras ficticias.</p>
             </section>
             <div className="flex justify-end"><Button variant="outline" onClick={() => descargarResumen(reporte)}><Download className="mr-2 size-4"/>Exportar CSV</Button></div>
           </>}
         </DialogContent>
       </Dialog>
-    </main>
+    </div>
   );
 }
 
 export default function ConciliacionPage() {
   const { usuario } = useSesionActual();
   if (usuario && normalizarRol(usuario.rol) === "CONSULTA") {
-    return <p className="p-6 text-sm text-destructive">No tienes permisos para consultar conciliaciones de caja y bancos.</p>;
+    return <p className="px-4 py-6 text-[13px] text-destructive sm:px-6">No tienes permisos para consultar conciliaciones de caja y bancos.</p>;
   }
   return <CajaBancosProvider><VistaConciliacion /></CajaBancosProvider>;
 }
