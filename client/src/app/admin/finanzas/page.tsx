@@ -58,18 +58,18 @@ const CLASE_TITULO_CARD =
 const CLASE_VALOR_KPI = "font-title mt-2 text-[24px] font-bold leading-[1.2] tracking-[-0.015em]";
 const CLASE_DETALLE = "font-caption text-[11px] leading-[1.3] tracking-[0.01em] text-muted-foreground";
 
-// Recharts pinta con atributos SVG: se usan los tokens del tema con un color de respaldo
-const token = (nombre: string, respaldo: string) => `var(--color-${nombre}, var(--${nombre}, ${respaldo}))`;
-const COLOR_INGRESOS = token("success", "#2B8A64");
-const COLOR_EGRESOS = token("muted-foreground", "#8A8A8A");
-const COLOR_TEXTO = token("muted-foreground", "#8A8A8A");
-const COLOR_BORDE = token("border", "#E4E4E7");
+// Recharts pinta con atributos SVG: se usan las variables de color del tema (globals.css), sin hexadecimales sueltos.
+const token = (nombre: string) => `var(--color-${nombre})`;
+const COLOR_INGRESOS = token("success");
+const COLOR_EGRESOS = token("muted-foreground");
+const COLOR_TEXTO = token("muted-foreground");
+const COLOR_BORDE = token("border");
 const COLORES_GRAFICO = [
-  token("primary", "#2B8A64"),
-  token("accent-secondary", "#D89B52"),
-  token("success", "#4A9B76"),
-  token("destructive", "#C84D4D"),
-  token("muted-foreground", "#8A8A8A"),
+  token("primary"),
+  token("accent-secondary"),
+  token("success"),
+  token("destructive"),
+  token("muted-foreground"),
 ];
 
 /* ───────── Utilidades ───────── */
@@ -438,14 +438,14 @@ export default function DashboardFinancieroPage() {
       <Card className="mb-6 shadow-sm">
         <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
-            <h3 className="font-subtitle text-sm font-semibold">Ingresos y gastos generales del edificio</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{rango === "todo" ? "Todos los registros" : `${ETIQUETA_RANGO[rango]} (según fecha del movimiento)`}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Incluye pagos de expensas e ingresos extraordinarios; no incluye deudas pendientes de cobro.</p>
+            <h3 className={CLASE_TITULO_CARD}>Ingresos y gastos generales del edificio</h3>
+            <p className="font-caption mt-1 text-[12px] leading-[1.3] text-muted-foreground">{rango === "todo" ? "Todos los registros" : `${ETIQUETA_RANGO[rango]} (según fecha del movimiento)`}</p>
+            <p className="font-caption mt-1 text-[12px] leading-[1.3] text-muted-foreground">Incluye pagos de expensas e ingresos extraordinarios; no incluye deudas pendientes de cobro.</p>
           </div>
           <div className="flex flex-wrap gap-6">
-            <div><p className="text-xs text-muted-foreground">Ingresos</p><p className="font-title text-lg font-bold text-success">{consultandoSaldo ? "…" : saldoVisible ? formatCurrency(Number(saldoVisible.totalIngresos)) : "No disponible"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Gastos</p><p className="font-title text-lg font-bold text-destructive">{consultandoSaldo ? "…" : saldoVisible ? formatCurrency(Number(saldoVisible.totalGastos)) : "No disponible"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Resultado del período</p><p className="font-title text-lg font-bold">{consultandoSaldo ? "…" : saldoVisible ? formatCurrency(Number(saldoVisible.saldoDelPeriodo)) : "No disponible"}</p></div>
+            <div><p className={CLASE_LABEL_CAMPO}>Ingresos</p><p className="font-title text-[18px] font-bold leading-[1.2] tabular-nums text-success">{consultandoSaldo ? "…" : saldoVisible ? formatCurrency(Number(saldoVisible.totalIngresos)) : "No disponible"}</p></div>
+            <div><p className={CLASE_LABEL_CAMPO}>Gastos</p><p className="font-title text-[18px] font-bold leading-[1.2] tabular-nums text-destructive">{consultandoSaldo ? "…" : saldoVisible ? formatCurrency(Number(saldoVisible.totalGastos)) : "No disponible"}</p></div>
+            <div><p className={CLASE_LABEL_CAMPO}>Resultado del período</p><p className="font-title text-[18px] font-bold leading-[1.2] tabular-nums">{consultandoSaldo ? "…" : saldoVisible ? formatCurrency(Number(saldoVisible.saldoDelPeriodo)) : "No disponible"}</p></div>
           </div>
         </CardContent>
       </Card>
@@ -466,11 +466,11 @@ export default function DashboardFinancieroPage() {
           </CardHeader>
           <CardContent className="pt-4">
             {errorSerie ? (
-              <p role="alert" className="py-14 text-center text-sm text-destructive">No se pudo cargar el comparativo mensual.</p>
+              <p role="alert" className="py-14 text-center text-[13px] text-destructive">No se pudo cargar el comparativo mensual.</p>
             ) : cargandoSerie ? (
               <Skeleton className="h-[330px] w-full" />
             ) : serieMensual.length === 0 || serieMensual.every(m => m.ingresos === 0 && m.egresos === 0) ? (
-              <p className="py-14 text-center text-sm text-muted-foreground">Sin movimientos en los últimos 6 meses.</p>
+              <p className="py-14 text-center text-[13px] text-muted-foreground">Sin movimientos en los últimos 6 meses.</p>
             ) : (
             <div className="h-[330px] w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -488,8 +488,8 @@ export default function DashboardFinancieroPage() {
                     contentStyle={{
                       borderRadius: 10,
                       border: `1px solid ${COLOR_BORDE}`,
-                      backgroundColor: token("card", "#FFFFFF"),
-                      color: token("foreground", "#111111"),
+                      backgroundColor: token("card"),
+                      color: token("foreground"),
                     }}
                   />
                   <Legend />
@@ -511,9 +511,9 @@ export default function DashboardFinancieroPage() {
             {consultandoSaldo ? (
               <Skeleton className="h-[260px] w-full" />
             ) : !saldoVisible ? (
-              <p role="alert" className="py-12 text-center text-sm text-destructive">No se pudo consultar la distribución de ingresos.</p>
+              <p role="alert" className="py-12 text-center text-[13px] text-destructive">No se pudo consultar la distribución de ingresos.</p>
             ) : totalDistribucion === 0 ? (
-              <p className="py-12 text-center text-sm text-muted-foreground">Sin ingresos registrados en el rango seleccionado.</p>
+              <p className="py-12 text-center text-[13px] text-muted-foreground">Sin ingresos registrados en el rango seleccionado.</p>
             ) : (
             <div className="grid items-center gap-4 md:grid-cols-2">
               <div className="relative h-[260px]">
@@ -539,8 +539,8 @@ export default function DashboardFinancieroPage() {
                       contentStyle={{
                         borderRadius: 10,
                         border: `1px solid ${COLOR_BORDE}`,
-                        backgroundColor: token("card", "#FFFFFF"),
-                        color: token("foreground", "#111111"),
+                        backgroundColor: token("card"),
+                        color: token("foreground"),
                       }}
                     />
                   </PieChart>

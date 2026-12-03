@@ -388,9 +388,9 @@ export default function EstadoCuentaInmueblePage() {
       </Link>
 
       <div className="mb-5 mt-1 flex flex-wrap items-center gap-2">
-        <h1 className="font-title text-[20px] font-bold leading-[1.2] tracking-[-0.015em] text-foreground">
+        <h2 className="font-title text-[20px] font-bold leading-[1.2] tracking-[-0.015em] text-foreground">
           Estado de cuenta · {inmueble.codigo}
-        </h1>
+        </h2>
         <BadgeTipoInmueble inmueble={inmueble} />
       </div>
 
