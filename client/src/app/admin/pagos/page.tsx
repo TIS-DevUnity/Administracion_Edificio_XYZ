@@ -61,6 +61,7 @@ import { EstadoExpensa, ExpensaDTO, MetodoPago } from "@/types/finance";
 import { SaldoInmuebleDTO, SituacionCuenta } from "@/types/cuentaInmueble";
 import { DetalleAplicacionRecibo, generarReciboPdf } from "@/lib/reciboPago";
 import { PagosInformados } from "./components/PagosInformados";
+import { PagosQrRecientes } from "./components/PagosQrRecientes";
 
 const CLASE_HEADER_TABLA =
   "font-caption text-[11px] font-medium uppercase leading-[1.3] tracking-[0.01em] text-muted-foreground";
@@ -526,6 +527,11 @@ export default function PagosPage() {
           ni para CONSULTA (el copropietario los ve en "Mis pagos"). */}
       {!enRutaSimulacion() && rol !== "CONSULTA" && (
         <PagosInformados rol={rol} onConfirmado={() => void cargarCuentas()} />
+      )}
+
+      {/* Pagos con QR simulado hechos por los copropietarios: se refresca solo y actualiza las deudas al llegar uno nuevo. */}
+      {!enRutaSimulacion() && (rol === "ADMINISTRADOR" || rol === "DIRECTORIO") && (
+        <PagosQrRecientes onNuevoPago={() => void cargarCuentas()} />
       )}
 
       <Card className="shadow-sm">
