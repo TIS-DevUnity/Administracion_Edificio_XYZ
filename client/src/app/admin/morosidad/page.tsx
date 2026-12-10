@@ -138,6 +138,11 @@ function ContenidoMorosidad() {
   const [bolRevisandoMora, setBolRevisandoMora] = useState(false);
   const [bolGenerandoMes, setBolGenerandoMes] = useState(false);
   const [strErrorAccion, setStrErrorAccion] = useState("");
+  // Generación de la expensa de UN solo departamento (pruebas y demos).
+  const [strInmuebleUnico, setStrInmuebleUnico] = useState("");
+  const [strPeriodoUnico, setStrPeriodoUnico] = useState(() => fechaRealBolivia().slice(0, 7));
+  const [bolGenerandoUno, setBolGenerandoUno] = useState(false);
+  const [strErrorUnico, setStrErrorUnico] = useState("");
   const [resultadoGeneracion, setResultadoGeneracion] = useState<ResultadoGeneracionDTO | null>(null);
   const [expensaVencimiento, setExpensaVencimiento] = useState<ExpensaDTO | null>(null);
   const [nuevaFechaVencimiento, setNuevaFechaVencimiento] = useState("");
@@ -629,6 +634,68 @@ function ContenidoMorosidad() {
     }
   }
 
+  // Departamentos que pagan expensa: activos y con alguien asignado (misma regla del backend).
+  const departamentosGenerables = inmuebles.filter(
+    (inmueble) => inmueble.clase === "DEPARTAMENTO" && inmueble.activo && inmueble.asignado
+  );
+
+  function mensajeErrorGenerarUno(error: unknown): string {
+    if (axios.isAxiosError(error) && error.response) {
+      const { codigo, error: strMensaje } = (error.response.data ?? {}) as { codigo?: string; error?: string };
+      switch (codigo) {
+        case "EXPENSA_DUPLICADA": return "Ese departamento ya tiene su expensa de ese período.";
+        case "SIN_ASIGNAR": return "Ese departamento no tiene a nadie asignado, así que no genera expensa.";
+        case "INMUEBLE_INACTIVO": return "Ese departamento está inactivo y no genera expensa.";
+        case "NO_ES_DEPARTAMENTO": return "Solo los departamentos pagan expensa.";
+        case "SIN_TIPO": return "Ese departamento no tiene un tipo asignado. Asígnale uno primero.";
+      }
+      if (error.response.status === 404) return "No se encontró el departamento seleccionado.";
+      if (strMensaje) return strMensaje;
+    }
+    return "Ocurrió un error al generar la expensa del departamento.";
+  }
+
+  async function handleGenerarUno() {
+    const objValidacion = validarAccion(rol, "morosidad", "editar");
+    if (!objValidacion.permitido) {
+      setStrMensajePermiso(objValidacion.mensaje);
+      return;
+    }
+    setStrMensajePermiso("");
+    setStrErrorUnico("");
+    setStrExito("");
+    if (!strInmuebleUnico) {
+      setStrErrorUnico("Selecciona un departamento.");
+      return;
+    }
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(strPeriodoUnico)) {
+      setStrErrorUnico("El período debe tener el formato AAAA-MM (por ejemplo 2026-12).");
+      return;
+    }
+    if (!configMora) {
+      setStrErrorUnico("Primero configura las reglas de mora: se necesita el día de vencimiento.");
+      return;
+    }
+    // Igual que el job: el día de vencimiento de la configuración dentro del período.
+    const [anio, mes] = strPeriodoUnico.split("-").map(Number);
+    const strVencimiento = new Date(Date.UTC(anio, mes - 1, Number(configMora.diaVencimiento))).toISOString().slice(0, 10);
+
+    setBolGenerandoUno(true);
+    try {
+      const expensa = await financeService.generarExpensaManual({
+        inmuebleId: strInmuebleUnico,
+        periodo: strPeriodoUnico,
+        fechaVencimiento: strVencimiento,
+      });
+      setStrExito(`Expensa de ${expensa.inmueble?.codigo ?? "el departamento"} generada para ${etiquetaPeriodo(strPeriodoUnico)}.`);
+      await actualizarExpensas();
+    } catch (error) {
+      setStrErrorUnico(mensajeErrorGenerarUno(error));
+    } finally {
+      setBolGenerandoUno(false);
+    }
+  }
+
   // El backend NO soporta filtros por tipo ni búsquedas de texto.
   // Se aplican a la página cargada, y la interfaz lo informa expresamente.
   const filteredExpensas = useMemo(() => {
@@ -887,6 +954,47 @@ function ContenidoMorosidad() {
         <div className="animate-in fade-in slide-in-from-top-1 duration-300 mb-4 rounded-lg border border-destructive/20 bg-danger-subtle px-3.5 py-2.5 text-[13px] text-destructive">
           {strErrorAccion}
         </div>
+      )}
+
+      {bolPuedeGestionar && !bolEnSimulacion && (
+        <Card className="mb-6 shadow-sm">
+          <CardHeader>
+            <CardTitle className={CLASE_TITULO_SECCION}>Generar la expensa de un solo departamento</CardTitle>
+            <p className={CLASE_AYUDA}>Útil para pruebas y demostraciones. No envía avisos por correo y no afecta a los demás departamentos.</p>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_200px_auto] xl:items-end">
+              <div>
+                <label htmlFor="expensaUnicaInmueble" className={CLASE_LABEL_CAMPO}>Departamento</label>
+                <Select value={strInmuebleUnico} onValueChange={setStrInmuebleUnico}>
+                  <SelectTrigger id="expensaUnicaInmueble" className="mt-1 w-full">
+                    <SelectValue placeholder="Selecciona un departamento" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {departamentosGenerables.map((inmueble) => (
+                      <SelectItem key={inmueble.id} value={inmueble.id}>{inmueble.codigo}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label htmlFor="expensaUnicaPeriodo" className={CLASE_LABEL_CAMPO}>Período (AAAA-MM)</label>
+                <Input
+                  id="expensaUnicaPeriodo"
+                  type="month"
+                  className="mt-1"
+                  value={strPeriodoUnico}
+                  onChange={(e) => setStrPeriodoUnico(e.target.value)}
+                />
+              </div>
+              <Button variant="outline" onClick={handleGenerarUno} cargando={bolGenerandoUno} disabled={bolGenerandoMes || bolRevisandoMora}>
+                <CalendarPlus className="mr-2 h-4 w-4" />
+                {bolGenerandoUno ? "Generando..." : "Generar solo este"}
+              </Button>
+            </div>
+            {strErrorUnico && <p role="alert" className={`${CLASE_AVISO_ERROR} mt-3`}>{strErrorUnico}</p>}
+          </CardContent>
+        </Card>
       )}
 
       {resultadoGeneracion && (

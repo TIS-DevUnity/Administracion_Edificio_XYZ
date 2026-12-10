@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FileText, HandCoins, RefreshCw } from "lucide-react";
+import { FileText, HandCoins, QrCode, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DialogoPagoQr, type ExpensaAPagarQr } from "@/components/DialogoPagoQr";
 import { listarInmuebles } from "@/lib/inmuebles";
+import { normalizarRol, puedeEjecutar } from "@/lib/permissions";
+import { useSesionActual } from "@/lib/session";
 import { cuentaInmuebleService } from "@/services/cuentaInmueble.service";
 import type { SaldoInmuebleDTO, SituacionCuenta } from "@/types/cuentaInmueble";
 import { formatCurrency, obtenerMensajeError } from "@/app/admin/morosidad/utils/morosidad";
@@ -35,6 +38,11 @@ function etiquetaPeriodo(periodo: string): string {
  * inmuebles, y /financiero/inmuebles/:id/saldo solo responde por los suyos (soloSuInmueble).
  */
 export default function MiDeudaPage() {
+  const { usuario } = useSesionActual();
+  const rol = normalizarRol(usuario?.rol ?? "CONSULTA");
+  // Pagar con QR es solo del copropietario (CONSULTA), igual que informar pagos.
+  const bolPuedePagarQr = puedeEjecutar(rol, "misPagos", "crear");
+  const [aPagar, setAPagar] = useState<{ inmuebleId: string; codigo: string; expensa: ExpensaAPagarQr } | null>(null);
   const [cuentas, setCuentas] = useState<SaldoInmuebleDTO[]>([]);
   const [cargando, setCargando] = useState(true);
   const [strError, setStrError] = useState("");
@@ -115,6 +123,11 @@ export default function MiDeudaPage() {
                     <Badge className={`font-caption text-[11px] ${sit.clase}`}>{sit.etiqueta}</Badge>
                   </div>
                   <div className="flex flex-col gap-2 sm:flex-row">
+                    {bolPuedePagarQr && c.expensasPendientes.length > 0 && (
+                      <Button size="sm" onClick={() => setAPagar({ inmuebleId: c.inmueble.id, codigo: c.inmueble.codigo, expensa: c.expensasPendientes[0] })}>
+                        <QrCode className="h-4 w-4" /> Pagar con QR
+                      </Button>
+                    )}
                     {Number(c.deudaPendiente) > 0 && (
                       <Button asChild size="sm">
                         <Link href={`/admin/mis-pagos?inmuebleId=${c.inmueble.id}`}><HandCoins className="h-4 w-4" /> Informar un pago</Link>
@@ -134,7 +147,7 @@ export default function MiDeudaPage() {
                     <p className="text-[13px] text-muted-foreground">No tienes expensas pendientes en este departamento.</p>
                   ) : (
                     <ul className="divide-y divide-border rounded-lg border border-border">
-                      {c.expensasPendientes.map((e) => (
+                      {c.expensasPendientes.map((e, indice) => (
                         <li key={e.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[13px]">
                           <span>
                             Expensa de {etiquetaPeriodo(e.periodo)}
@@ -147,6 +160,14 @@ export default function MiDeudaPage() {
                                 {formatCurrency(Number(e.pendienteExpensa ?? 0))} + <span className="text-destructive">mora {formatCurrency(Number(e.pendienteMora))}</span>
                               </span>
                             )}
+                            {bolPuedePagarQr && (
+                              <span className="mt-1 flex flex-col items-end gap-0.5">
+                                <Button variant="outline" size="xs" disabled={indice > 0} onClick={() => setAPagar({ inmuebleId: c.inmueble.id, codigo: c.inmueble.codigo, expensa: e })}>
+                                  <QrCode className="h-3 w-3" /> Pagar con QR
+                                </Button>
+                                {indice > 0 && <span className="font-caption text-[11px] text-muted-foreground">Pague primero el mes más antiguo</span>}
+                              </span>
+                            )}
                           </span>
                         </li>
                       ))}
@@ -157,6 +178,17 @@ export default function MiDeudaPage() {
             );
           })}
         </>
+      )}
+
+      {aPagar && (
+        <DialogoPagoQr
+          rol={rol}
+          inmuebleId={aPagar.inmuebleId}
+          codigoInmueble={aPagar.codigo}
+          expensa={aPagar.expensa}
+          onCerrar={() => setAPagar(null)}
+          onPagado={() => setIntRecarga((n) => n + 1)}
+        />
       )}
     </div>
   );

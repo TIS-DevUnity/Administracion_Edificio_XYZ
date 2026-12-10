@@ -156,7 +156,7 @@ function AguaEditable({
       ) : (
         <form onSubmit={guardar} noValidate className={`flex flex-col gap-1.5 ${compacto ? "w-full" : "w-[150px]"}`}>
           <div className="flex items-center gap-1">
-            <span className="text-xs text-muted-foreground">Bs</span>
+            <span className="text-[12px] text-muted-foreground">Bs</span>
             <Input
               aria-label={`Importe de agua de ${exp.inmueble.codigo} en bolivianos`}
               autoFocus
@@ -177,7 +177,7 @@ function AguaEditable({
               <X className="h-3 w-3" /> Cancelar
             </Button>
           </div>
-          {error && <p role="alert" className="text-xs leading-snug text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-[12px] leading-snug text-destructive">{error}</p>}
         </form>
       )}
     </div>
